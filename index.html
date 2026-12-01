@@ -117,6 +117,7 @@ const LV=[
  {ja:'琵琶湖',n:'비와호',k:'biwa',c:'#3d8fd1'},
  {ja:'富士山',n:'후지산',k:'fuji',c:'#4f6bb3'}
 ];
+const JAPAN_C='#f3f3ef';   // 일본 조각은 흰색(네 섬 모두)
 const HLV=6,JLV=7,BLV=8,FLV=9,PTS=[0,1,2,4,6,10,20,50,70,100];
 const JLIST=LV.filter(L=>JP[L.k]&&L.k!=='okinawa');   // 일본 조각을 이루는 네 섬(오키나와는 뺌)
 const $=id=>document.getElementById(id);
@@ -144,7 +145,7 @@ const BOPT={restitution:.05,friction:.4,frictionStatic:.7,density:.0012,slop:.02
   const pts=(arr,ox,oy,s)=>arr.map(p=>(ox+p[0]*s).toFixed(1)+','+(oy+p[1]*s).toFixed(1)).join(' ');
   const box=(arrs,sz)=>{const all=arrs.flat(),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=sz/Math.max(w,h);return{ox:24-x0*s-w*s/2,oy:24-y0*s-h*s/2,s}};
   $('mlegend').innerHTML=LV.map((L,i)=>{let svg;
-    if(L.k==='japan'){const b=box(JLIST.map(J=>JP[J.k]),42);svg=JLIST.map(J=>`<polygon points="${pts(JP[J.k],b.ox,b.oy,b.s)}" fill="${J.c}" stroke="${shade(J.c,.6)}" stroke-width=".6"/>`).join('')}
+    if(L.k==='japan'){const b=box(JLIST.map(J=>JP[J.k]),42);svg=JLIST.map(J=>`<polygon points="${pts(JP[J.k],b.ox,b.oy,b.s)}" fill="${JAPAN_C}" stroke="${shade(JAPAN_C,.6)}" stroke-width=".6"/>`).join('')}
     else if(L.k==='biwa'){const b=box([SHAPES.biwa],42);svg=`<polygon points="${pts(SHAPES.biwa,b.ox,b.oy,b.s)}" fill="${L.c}" stroke="#9fd3ff" stroke-width="1" stroke-linejoin="round"/>`}
     else if(L.k==='fuji'){const b=box([FUJI],42);svg=`<polygon points="${pts(FUJI,b.ox,b.oy,b.s)}" fill="${L.c}" stroke="${shade(L.c,.6)}"/><polygon points="${pts(fujiSnowPts(),b.ox,b.oy,b.s)}" fill="#f4f7fb"/>`}
     else{const b=box([SHAPES[L.k]],40);svg=`<polygon points="${pts(SHAPES[L.k],b.ox,b.oy,b.s)}" fill="${L.c}" stroke="${shade(L.c,.6)}" stroke-linejoin="round"/>`}
@@ -330,7 +331,7 @@ function drawJapan(b){
   ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);ctx.translate(-com.x,-com.y);ctx.scale(JK,JK);
   for(const L of JLIST){const P=JPATH[L.k];
     ctx.save();ctx.translate(2/JK,3/JK);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill(P);ctx.restore();
-    shape(ctx,P,L.c,1/JK)}
+    shape(ctx,P,JAPAN_C,1/JK)}
   ctx.restore();
 }
 function reset(){
