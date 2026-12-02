@@ -52,6 +52,15 @@ button.ghost{background:var(--card);box-shadow:none;font-size:clamp(15px,2vw,18p
 @media (prefers-reduced-motion:reduce){.score svg path{animation:none}}
 #mendmsg{font-size:20px}
 .rowb{display:flex;gap:12px}
+#rk h2{margin:0;font:400 clamp(26px,4vw,36px)/1 Jua,sans-serif}
+#rkmode{color:var(--soft);font-size:15px;margin-top:-8px}
+#rklist{list-style:none;margin:0;padding:0;width:min(86%,360px);max-height:46%;overflow:auto;display:grid;gap:4px}
+#rklist li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:4px 12px;text-align:left}
+#rklist li.me{outline:2px solid var(--pen)}
+#rklist li.empty{display:block;text-align:center}
+#rklist i{font-style:normal;text-align:center}
+#rklist b{font-weight:400;color:#ffd9d4;font-variant-numeric:tabular-nums}
+#rkname{font:inherit;font-size:20px;min-height:48px;width:9em;padding:6px 16px;border:0;border-radius:999px;background:#fff;color:#123;-webkit-user-select:text;user-select:text}
 @media (max-height:700px){.mnote.hint{display:none}}
 @media (orientation:landscape) and (min-width:900px){
  main{max-width:1400px;grid-template-columns:minmax(180px,1fr) minmax(0,2.2fr) minmax(240px,1fr);grid-template-rows:minmax(0,1fr);column-gap:clamp(16px,3vw,40px)}
@@ -63,6 +72,7 @@ button.ghost{background:var(--card);box-shadow:none;font-size:clamp(15px,2vw,18p
  h1{text-align:center}
  .bar{flex-direction:column;gap:10px;order:0}
  #mreset{order:4}
+ #mrank{order:5}
  .stat{flex:none;padding:10px}
  .next{flex:none}
  .mlegend{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:6px 14px;justify-content:center}
@@ -84,15 +94,17 @@ button.ghost{background:var(--card);box-shadow:none;font-size:clamp(15px,2vw,18p
         <div class="stat"><b id="mbest">0</b><span>최고</span></div>
       </div>
       <button class="ghost" id="mreset">처음부터</button>
+      <button class="ghost" id="mrank">랭킹</button>
     </div>
   </div>
   <div class="mstage" id="mstage">
     <canvas id="mg"></canvas>
     <div class="mend" id="mend"><div class="score" id="mendsc"></div><div id="mendmsg"></div><div class="rowb"><button id="magain">다시 하기</button></div></div>
+    <div class="mend" id="rk"><h2 id="rktitle">랭킹</h2><div id="rkmode"></div><ol id="rklist"></ol><div class="rowb" id="rkform"><input id="rkname" maxlength="8" placeholder="이름" autocomplete="off"><button id="rksave">등록</button></div><div class="rowb"><button class="ghost" id="rkclose">닫기</button></div></div>
   </div>
   <div class="side right">
     <div class="mlegend" id="mlegend"></div>
-    <p class="mnote">※ 크기는 실제와 다릅니다. 섬·비와호 윤곽: Natural Earth(1:10m)를 단순화.</p>
+    <p class="mnote">※ 크기는 실제와 다릅니다. 섬 윤곽: Natural Earth(1:10m)를 단순화(사도섬은 손으로 그린 근사 모양).</p>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/poly-decomp@0.3.0/build/decomp.min.js"></script>
@@ -102,23 +114,23 @@ button.ghost{background:var(--card);box-shadow:none;font-size:clamp(15px,2vw,18p
 (function(){
 'use strict';
 const JP={"honshu":[[178.9,231.1],[166.4,236],[161.3,233],[156.3,244.5],[151.4,238.9],[137.6,241.5],[138.4,231.6],[146,231.5],[173.5,208],[208.5,204.5],[210,211.1],[216.6,210.2],[232.4,185.4],[233.4,172.8],[243.1,169.7],[235.3,178.5],[242.5,184.8],[262.9,172.5],[283,143.6],[287.6,125.4],[281.8,119.9],[292.3,94.7],[298.2,102.9],[305.2,102.5],[306.5,94.7],[299.3,97.1],[301.6,89.2],[310.6,91.4],[310.2,106.6],[316.7,115],[320.4,130.7],[310.6,146.8],[311.7,154.7],[302.6,156.6],[303.2,177.3],[296,194.3],[301.1,205.6],[292,217.4],[282.7,220.9],[285.9,206.6],[281.6,217.2],[272.7,215.3],[267.6,228.1],[267.1,217.6],[257.7,228.1],[237.8,228.4],[242.9,224.7],[235.2,225.2],[234.7,218.4],[229.7,226.4],[235.9,234.7],[226.7,236.3],[217.2,251.3],[205.7,242.4],[211.6,226.2],[196.5,224.3]],"hokkaido":[[381.2,52.3],[368.9,60.2],[350.4,63.1],[339.8,81.4],[316.5,68],[302.7,74],[294.2,68.7],[291.5,74.8],[306.3,84],[297.5,83.5],[290.1,92],[286.3,88.4],[289.1,80.4],[282.9,73.8],[284.2,67.5],[288.9,65.1],[295.3,60.1],[292.6,53.5],[305.9,57.2],[310,53.6],[308.6,45.7],[313.6,41.3],[316.1,27.2],[312.5,15.9],[318.6,9.6],[347.8,37.7],[365.1,41.6],[374.2,33.1],[369.8,44.5],[372.9,53.7]],"kyushu":[[150,270.5],[144.8,292.5],[140.4,291],[141.4,294.4],[133.7,299.9],[135.6,285.8],[131.5,289.7],[132.5,296.9],[124.8,291.8],[128.3,288.8],[125.8,278.1],[132.9,264.4],[126.8,256.2],[124.6,262.5],[128.8,266.2],[125.6,268.1],[124.4,264.1],[118.6,268.6],[117.3,259.2],[122.9,263.1],[116,252.6],[120.4,254.4],[120.4,248.9],[123.2,251.1],[139.4,240.7],[141,247.5],[150.2,246.7],[147.6,254.5],[154.1,254.7],[156.9,261.1]],"shikoku":[[199.7,243.4],[193.5,248.5],[191.3,255.3],[184.1,249.3],[176.8,252.7],[172,260.3],[172,265.8],[165.9,265],[167.3,261.8],[161.9,259.6],[162.1,255.9],[164.6,255.5],[162.4,253.2],[161.6,250.6],[155.8,253],[166.7,245.7],[170.3,237.5],[174.1,241.3],[180.4,240.7],[181.2,234.8],[187,232.6],[199,235.2]],"okinawa":[[95.6,384.1],[92.4,388.9],[87.5,391.5],[88.8,393.8],[86.4,397.6],[84.4,398.3],[84.2,395.7],[85.7,391.2],[89.5,388.7],[88.1,386.1],[91.1,387.1],[94.3,382.3]]};
-const SHAPES={"minami":[[-1.3,-9.6],[1.3,-9.6],[8.9,3.8],[7.7,5.9],[-7.7,5.9],[-8.9,3.8]],"tsushima":[[-9.4,14.4],[-10.1,24.2],[-8.3,23.7],[-6.9,25.6],[-3.2,22.4],[-1.1,15.1],[0.2,14.3],[-0.4,11.1],[1.4,10.3],[2.0,8.3],[3.0,8.1],[5.7,4.5],[4.4,4.0],[3.9,2.0],[4.7,0.3],[4.7,-5.6],[8.1,-8.8],[10.2,-14.6],[11.0,-21.8],[9.5,-23.7],[6.5,-23.3],[4.0,-19.6],[-0.1,-19.6],[-2.3,-13.1],[-2.3,-12.1],[0.1,-12.8],[-3.2,-4.5],[-3.5,2.9],[-5.9,3.1],[-7.7,6.2]],"okinawa":[[26.9,-24.1],[24.7,-15.9],[19.8,-10.1],[13.6,-9.1],[12.0,-3.4],[5.7,-3.1],[-2.6,5.4],[-10.8,7.5],[-4.7,17.3],[-11.6,16.7],[-16.2,26.9],[-11.8,27.6],[-15.7,33.3],[-24.9,36.5],[-26.1,25.4],[-19.0,19.0],[-19.0,6.2],[-13.3,5.7],[-11.2,2.0],[-1.4,-4.2],[-2.0,-6.8],[-6.7,-8.1],[-7.7,-15.4],[0.4,-15.2],[0.9,-10.6],[5.9,-11.1],[19.4,-25.4],[21.0,-31.5]],"shikoku":[[35.3,-7.8],[25.4,0.1],[21.9,10.5],[15.6,2.5],[10.6,1.3],[-0.8,6.5],[-2.6,12.9],[-8.4,18.3],[-8.4,26.9],[-10.7,24.8],[-18.2,25.7],[-16.1,20.7],[-21.2,21.2],[-22.2,16.7],[-24.5,17.3],[-21.8,13.9],[-24.2,11.6],[-21.8,12.7],[-20.2,10.8],[-21.9,9.3],[-20.7,8.2],[-23.7,7.3],[-24.9,3.4],[-34.1,7.1],[-16.8,-4.3],[-15.9,-10.2],[-10.6,-15.2],[-11.1,-17.0],[-5.3,-11.0],[4.8,-12.1],[8.2,-15.6],[6.0,-21.2],[9.7,-20.4],[15.1,-24.6],[21.1,-25.3],[28.8,-19.6],[34.2,-20.7],[32.7,-14.4],[35.6,-11.2]],"kyushu":[[26.7,7.1],[18.5,40.6],[11.7,38.2],[13.3,43.4],[1.1,51.9],[4.7,42.1],[-0.7,34.2],[3.7,34.9],[4.2,30.3],[0.8,30.3],[-2.2,36.4],[-0.8,47.3],[-10.0,44.5],[-12.8,39.6],[-9.9,40.4],[-7.2,34.9],[-11.1,18.7],[-2.5,11.3],[1.4,1.9],[-4.2,2.6],[0.0,-2.1],[-9.6,-14.5],[-13.0,-5.0],[-7.0,-4.5],[-6.5,0.7],[-11.5,3.6],[-10.4,-1.3],[-13.3,-2.5],[-22.4,4.3],[-19.4,-0.5],[-24.4,-10.0],[-15.6,-4.1],[-17.2,-9.3],[-26.9,-15.2],[-26.4,-20.1],[-19.6,-17.3],[-19.6,-25.6],[-15.3,-22.4],[-10.4,-29.1],[-5.7,-27.2],[-8.3,-29.5],[-3.2,-34.9],[10.0,-38.2],[12.5,-27.8],[26.9,-29.2],[28.7,-23.5],[22.9,-17.2],[33.0,-16.9],[30.6,-12.7],[37.5,-7.1]],"hokkaido":[[63.8,-6.0],[58.9,0.0],[51.0,1.1],[48.5,5.0],[44.3,3.4],[43.1,6.8],[34.7,4.6],[25.9,9.0],[15.1,23.5],[12.8,34.3],[-15.7,15.7],[-23.5,16.7],[-32.6,24.1],[-37.5,16.7],[-43.1,16.7],[-46.4,25.2],[-41.2,29.3],[-37.9,28.6],[-28.1,37.8],[-32.0,40.2],[-39.0,37.1],[-48.0,48.8],[-52.7,43.8],[-49.3,32.8],[-56.9,23.7],[-55.3,15.0],[-49.5,11.6],[-46.2,11.0],[-41.7,4.8],[-45.0,-4.2],[-42.5,-5.6],[-36.2,-0.7],[-31.9,-1.6],[-28.7,0.8],[-23.7,-4.0],[-25.4,-15.0],[-19.2,-21.1],[-16.1,-40.5],[-20.6,-56.2],[-19.1,-62.5],[-13.1,-64.8],[7.7,-39.0],[23.7,-28.1],[22.7,-26.0],[30.5,-26.4],[31.3,-23.5],[33.1,-26.2],[35.8,-21.6],[44.0,-20.7],[55.2,-32.4],[49.7,-16.7],[56.2,-3.7],[53.6,-4.0],[58.7,-1.6]],"honshu":[[-74.5,47.0],[-89.7,53.2],[-96.0,49.4],[-102.0,63.7],[-108.0,56.8],[-124.8,60.0],[-123.8,47.7],[-114.6,47.6],[-90.1,22.4],[-81.0,18.4],[-74.9,22.1],[-38.4,14.2],[-36.5,22.3],[-33.7,18.4],[-28.5,21.2],[-21.6,16.9],[-23.7,8.5],[-9.3,-9.5],[-8.0,-25.1],[3.7,-29.0],[-5.8,-18.1],[-2.0,-18.7],[-2.9,-12.2],[3.0,-10.3],[27.9,-25.6],[34.1,-36.7],[45.0,-44.3],[52.4,-61.3],[58.0,-83.8],[50.9,-90.7],[56.4,-93.7],[54.1,-105.7],[62.0,-110.2],[63.7,-121.9],[69.4,-120.2],[70.8,-111.8],[74.6,-115.6],[79.3,-112.2],[80.9,-121.9],[72.2,-118.9],[75.0,-128.6],[82.3,-124.1],[85.9,-126.0],[85.5,-107.1],[93.3,-96.8],[97.9,-77.3],[85.9,-57.4],[87.3,-47.6],[82.8,-51.1],[76.2,-45.2],[76.9,-19.6],[68.1,1.5],[74.4,15.5],[66.5,19.3],[63.2,30.1],[52.0,34.4],[52.4,25.4],[58.8,19.3],[55.8,16.7],[49.6,22.1],[50.7,29.8],[47.7,25.7],[39.8,27.5],[39.7,36.5],[33.6,43.4],[33.0,30.3],[27.9,31.0],[21.6,43.4],[-2.7,43.8],[3.4,39.1],[-3.4,35.3],[-5.9,39.8],[-6.5,31.4],[-12.7,41.2],[-4.5,47.6],[-5.1,51.5],[-16.3,53.5],[-27.8,72.2],[-41.8,61.0],[-41.7,51.5],[-34.7,41.0],[-53.1,38.6],[-64.2,43.5],[-64.2,46.9]],"fuji":[[-190.2,90.8],[-177.4,89.1],[-164.5,84.5],[-151.7,77.3],[-138.9,67.3],[-126,54.8],[-113.2,39.9],[-100.4,22.6],[-87.5,2.9],[-74.7,-19.2],[-61.9,-43.6],[-49,-70.2],[-36.2,-99.2],[-24.2,-102.2],[-14.2,-97.2],[-4.2,-100.2],[5.8,-96.2],[15.8,-101.2],[25.8,-98.2],[35.8,-99.2],[48.6,-70.2],[61.5,-43.6],[74.3,-19.2],[87.1,2.9],[100,22.6],[112.8,39.9],[125.6,54.8],[138.5,67.3],[151.3,77.3],[164.1,84.5],[177,89.1],[189.8,90.8]],"biwa":[[73.7,-74.9],[106.3,-60.9],[91.6,-5.1],[41.1,35.2],[-7.1,59.6],[-17.1,77.5],[-6.8,81.6],[-9.4,88.1],[-51.1,100.1],[-67.6,111.1],[-71.1,106.0],[-82.0,152.0],[-96.7,164.4],[-96.7,194.5],[-102.1,205.9],[-108.5,205.1],[-125.4,175.0],[-91.7,108.8],[-86.7,62.4],[-75.2,39.8],[-9.1,-31.0],[-26.9,-76.0],[-11.1,-122.8],[2.6,-115.8],[18.0,-145.1],[25.0,-115.2],[35.1,-111.6],[41.1,-154.1],[49.3,-151.0],[60.1,-137.0],[64.9,-89.6]]};
+const SHAPES={"sado":[[17.4,-15.6],[14.6,-11.0],[11.9,-8.2],[10.1,-5.5],[7.3,-3.7],[4.6,-2.7],[3.7,0.0],[5.9,1.4],[7.3,4.6],[5.5,8.2],[1.8,11.9],[-1.8,14.6],[-5.5,17.4],[-9.1,19.2],[-13.7,20.1],[-15.6,18.3],[-13.7,15.6],[-11.0,11.9],[-10.1,8.2],[-6.4,7.3],[-5.5,4.6],[-8.2,1.8],[-10.1,-1.8],[-8.2,-3.7],[-3.7,-6.4],[0.0,-10.1],[3.7,-13.7],[8.2,-17.4],[12.8,-19.2],[15.6,-18.3]],"minami":[[-1.3,-9.6],[1.3,-9.6],[8.9,3.8],[7.7,5.9],[-7.7,5.9],[-8.9,3.8]],"tsushima":[[-9.4,14.4],[-10.1,24.2],[-8.3,23.7],[-6.9,25.6],[-3.2,22.4],[-1.1,15.1],[0.2,14.3],[-0.4,11.1],[1.4,10.3],[2.0,8.3],[3.0,8.1],[5.7,4.5],[4.4,4.0],[3.9,2.0],[4.7,0.3],[4.7,-5.6],[8.1,-8.8],[10.2,-14.6],[11.0,-21.8],[9.5,-23.7],[6.5,-23.3],[4.0,-19.6],[-0.1,-19.6],[-2.3,-13.1],[-2.3,-12.1],[0.1,-12.8],[-3.2,-4.5],[-3.5,2.9],[-5.9,3.1],[-7.7,6.2]],"okinawa":[[26.9,-24.1],[24.7,-15.9],[19.8,-10.1],[13.6,-9.1],[12.0,-3.4],[5.7,-3.1],[-2.6,5.4],[-10.8,7.5],[-4.7,17.3],[-11.6,16.7],[-16.2,26.9],[-11.8,27.6],[-15.7,33.3],[-24.9,36.5],[-26.1,25.4],[-19.0,19.0],[-19.0,6.2],[-13.3,5.7],[-11.2,2.0],[-1.4,-4.2],[-2.0,-6.8],[-6.7,-8.1],[-7.7,-15.4],[0.4,-15.2],[0.9,-10.6],[5.9,-11.1],[19.4,-25.4],[21.0,-31.5]],"shikoku":[[35.3,-7.8],[25.4,0.1],[21.9,10.5],[15.6,2.5],[10.6,1.3],[-0.8,6.5],[-2.6,12.9],[-8.4,18.3],[-8.4,26.9],[-10.7,24.8],[-18.2,25.7],[-16.1,20.7],[-21.2,21.2],[-22.2,16.7],[-24.5,17.3],[-21.8,13.9],[-24.2,11.6],[-21.8,12.7],[-20.2,10.8],[-21.9,9.3],[-20.7,8.2],[-23.7,7.3],[-24.9,3.4],[-34.1,7.1],[-16.8,-4.3],[-15.9,-10.2],[-10.6,-15.2],[-11.1,-17.0],[-5.3,-11.0],[4.8,-12.1],[8.2,-15.6],[6.0,-21.2],[9.7,-20.4],[15.1,-24.6],[21.1,-25.3],[28.8,-19.6],[34.2,-20.7],[32.7,-14.4],[35.6,-11.2]],"kyushu":[[26.7,7.1],[18.5,40.6],[11.7,38.2],[13.3,43.4],[1.1,51.9],[4.7,42.1],[-0.7,34.2],[3.7,34.9],[4.2,30.3],[0.8,30.3],[-2.2,36.4],[-0.8,47.3],[-10.0,44.5],[-12.8,39.6],[-9.9,40.4],[-7.2,34.9],[-11.1,18.7],[-2.5,11.3],[1.4,1.9],[-4.2,2.6],[0.0,-2.1],[-9.6,-14.5],[-13.0,-5.0],[-7.0,-4.5],[-6.5,0.7],[-11.5,3.6],[-10.4,-1.3],[-13.3,-2.5],[-22.4,4.3],[-19.4,-0.5],[-24.4,-10.0],[-15.6,-4.1],[-17.2,-9.3],[-26.9,-15.2],[-26.4,-20.1],[-19.6,-17.3],[-19.6,-25.6],[-15.3,-22.4],[-10.4,-29.1],[-5.7,-27.2],[-8.3,-29.5],[-3.2,-34.9],[10.0,-38.2],[12.5,-27.8],[26.9,-29.2],[28.7,-23.5],[22.9,-17.2],[33.0,-16.9],[30.6,-12.7],[37.5,-7.1]],"hokkaido":[[63.8,-6.0],[58.9,0.0],[51.0,1.1],[48.5,5.0],[44.3,3.4],[43.1,6.8],[34.7,4.6],[25.9,9.0],[15.1,23.5],[12.8,34.3],[-15.7,15.7],[-23.5,16.7],[-32.6,24.1],[-37.5,16.7],[-43.1,16.7],[-46.4,25.2],[-41.2,29.3],[-37.9,28.6],[-28.1,37.8],[-32.0,40.2],[-39.0,37.1],[-48.0,48.8],[-52.7,43.8],[-49.3,32.8],[-56.9,23.7],[-55.3,15.0],[-49.5,11.6],[-46.2,11.0],[-41.7,4.8],[-45.0,-4.2],[-42.5,-5.6],[-36.2,-0.7],[-31.9,-1.6],[-28.7,0.8],[-23.7,-4.0],[-25.4,-15.0],[-19.2,-21.1],[-16.1,-40.5],[-20.6,-56.2],[-19.1,-62.5],[-13.1,-64.8],[7.7,-39.0],[23.7,-28.1],[22.7,-26.0],[30.5,-26.4],[31.3,-23.5],[33.1,-26.2],[35.8,-21.6],[44.0,-20.7],[55.2,-32.4],[49.7,-16.7],[56.2,-3.7],[53.6,-4.0],[58.7,-1.6]],"honshu":[[-74.5,47.0],[-89.7,53.2],[-96.0,49.4],[-102.0,63.7],[-108.0,56.8],[-124.8,60.0],[-123.8,47.7],[-114.6,47.6],[-90.1,22.4],[-81.0,18.4],[-74.9,22.1],[-38.4,14.2],[-36.5,22.3],[-33.7,18.4],[-28.5,21.2],[-21.6,16.9],[-23.7,8.5],[-9.3,-9.5],[-8.0,-25.1],[3.7,-29.0],[-5.8,-18.1],[-2.0,-18.7],[-2.9,-12.2],[3.0,-10.3],[27.9,-25.6],[34.1,-36.7],[45.0,-44.3],[52.4,-61.3],[58.0,-83.8],[50.9,-90.7],[56.4,-93.7],[54.1,-105.7],[62.0,-110.2],[63.7,-121.9],[69.4,-120.2],[70.8,-111.8],[74.6,-115.6],[79.3,-112.2],[80.9,-121.9],[72.2,-118.9],[75.0,-128.6],[82.3,-124.1],[85.9,-126.0],[85.5,-107.1],[93.3,-96.8],[97.9,-77.3],[85.9,-57.4],[87.3,-47.6],[82.8,-51.1],[76.2,-45.2],[76.9,-19.6],[68.1,1.5],[74.4,15.5],[66.5,19.3],[63.2,30.1],[52.0,34.4],[52.4,25.4],[58.8,19.3],[55.8,16.7],[49.6,22.1],[50.7,29.8],[47.7,25.7],[39.8,27.5],[39.7,36.5],[33.6,43.4],[33.0,30.3],[27.9,31.0],[21.6,43.4],[-2.7,43.8],[3.4,39.1],[-3.4,35.3],[-5.9,39.8],[-6.5,31.4],[-12.7,41.2],[-4.5,47.6],[-5.1,51.5],[-16.3,53.5],[-27.8,72.2],[-41.8,61.0],[-41.7,51.5],[-34.7,41.0],[-53.1,38.6],[-64.2,43.5],[-64.2,46.9]],"fuji":[[-190.2,90.8],[-177.4,89.1],[-164.5,84.5],[-151.7,77.3],[-138.9,67.3],[-126,54.8],[-113.2,39.9],[-100.4,22.6],[-87.5,2.9],[-74.7,-19.2],[-61.9,-43.6],[-49,-70.2],[-36.2,-99.2],[-24.2,-102.2],[-14.2,-97.2],[-4.2,-100.2],[5.8,-96.2],[15.8,-101.2],[25.8,-98.2],[35.8,-99.2],[48.6,-70.2],[61.5,-43.6],[74.3,-19.2],[87.1,2.9],[100,22.6],[112.8,39.9],[125.6,54.8],[138.5,67.3],[151.3,77.3],[164.1,84.5],[177,89.1],[189.8,90.8]]};
 const BELOW=90,SIDE=90,W=440,H=560,LINE=78,JK=1.25,START=.45,SUB=4,DT=1000/60;
-// 단계: 면적 순(南鳥島 약 1.5 < 対馬 695.74 < 沖縄島 1,208 km²) → 일본(오키나와 뺀 네 섬) → 비와호 → 후지산
+// 단계: 면적 순(南鳥島 약 1.5 < 対馬 695.74 < 佐渡 854.76 < 沖縄島 1,208 km²) → 일본(오키나와 뺀 네 섬) → 후지산
 const LV=[
  {ja:'南鳥島',n:'미나미토리시마',k:'minami',c:'#ecd9a0'},
  {ja:'対馬',n:'쓰시마',k:'tsushima',c:'#e07fb0'},
+ {ja:'佐渡',n:'사도섬',k:'sado',c:'#b5835a'},
  {ja:'沖縄',n:'오키나와',k:'okinawa',c:'#2ec4b6'},
  {ja:'四国',n:'시코쿠',k:'shikoku',c:'#7cc95a'},
  {ja:'九州',n:'규슈',k:'kyushu',c:'#f4a03a'},
  {ja:'北海道',n:'홋카이도',k:'hokkaido',c:'#9b8cf0'},
  {ja:'本州',n:'혼슈',k:'honshu',c:'#e8433a'},
  {ja:'日本',n:'일본',k:'japan'},
- {ja:'琵琶湖',n:'비와호',k:'biwa',c:'#3d8fd1'},
  {ja:'富士山',n:'후지산',k:'fuji',c:'#4f6bb3'}
 ];
 const JAPAN_C='#f3f3ef';   // 일본 조각은 흰색(네 섬 모두)
-const HLV=6,JLV=7,BLV=8,FLV=9,PTS=[0,1,2,4,6,10,20,50,70,100];
+const HLV=7,JLV=8,FLV=9,PTS=[0,1,2,4,6,10,20,35,50,100];
 const JLIST=LV.filter(L=>JP[L.k]&&L.k!=='okinawa');   // 일본 조각을 이루는 네 섬(오키나와는 뺌)
 const $=id=>document.getElementById(id);
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);const ch=s=>Math.max(0,Math.min(255,Math.round(((n>>s)&255)*f)));return `rgb(${ch(16)},${ch(8)},${ch(0)})`};
@@ -137,7 +149,7 @@ let ready=false,running=false,raf=0;
 let M,engine,world,cv,ctx,nctx,scale=1,dpr=1,JPATH,SNOW;
 let items=[],cur,nxt,aimX,score,dangerT,canDrop,over,fx,merges=[],last=0,acc=0,dropT=0;
 let best=0;try{best=+localStorage.getItem('jpmerge-best')||0}catch(e){}
-const pick=()=>Math.floor(Math.random()*3); // 미나미토리시마·쓰시마·오키나와 같은 비율(각 1/3)
+const pick=()=>Math.floor(Math.random()*3); // 미나미토리시마·쓰시마·사도섬 같은 비율(각 1/3)
 const BOPT={restitution:.05,friction:.4,frictionStatic:.7,density:.0012,slop:.02};
 
 // 진화 순서(엔진 없이도 그림)
@@ -146,7 +158,6 @@ const BOPT={restitution:.05,friction:.4,frictionStatic:.7,density:.0012,slop:.02
   const box=(arrs,sz)=>{const all=arrs.flat(),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,s=sz/Math.max(w,h);return{ox:24-x0*s-w*s/2,oy:24-y0*s-h*s/2,s}};
   $('mlegend').innerHTML=LV.map((L,i)=>{let svg;
     if(L.k==='japan'){const b=box(JLIST.map(J=>JP[J.k]),42);svg=JLIST.map(J=>`<polygon points="${pts(JP[J.k],b.ox,b.oy,b.s)}" fill="${JAPAN_C}" stroke="${shade(JAPAN_C,.6)}" stroke-width=".6"/>`).join('')}
-    else if(L.k==='biwa'){const b=box([SHAPES.biwa],42);svg=`<polygon points="${pts(SHAPES.biwa,b.ox,b.oy,b.s)}" fill="${L.c}" stroke="#9fd3ff" stroke-width="1" stroke-linejoin="round"/>`}
     else if(L.k==='fuji'){const b=box([FUJI],42);svg=`<polygon points="${pts(FUJI,b.ox,b.oy,b.s)}" fill="${L.c}" stroke="${shade(L.c,.6)}"/><polygon points="${pts(fujiSnowPts(),b.ox,b.oy,b.s)}" fill="#f4f7fb"/>`}
     else{const b=box([SHAPES[L.k]],40);svg=`<polygon points="${pts(SHAPES[L.k],b.ox,b.oy,b.s)}" fill="${L.c}" stroke="${shade(L.c,.6)}" stroke-linejoin="round"/>`}
     return (i?'<span class="marr">→</span>':'')+`<div class="mlg"><svg viewBox="0 0 48 48">${svg}</svg><b>${L.ja}</b><span>${L.n}</span></div>`}).join('');
@@ -164,7 +175,7 @@ function init(){
     L.minY=Math.min(...L.loc.map(p=>p.y));L.maxY=Math.max(...L.loc.map(p=>p.y));
     const p=new Path2D();L.loc.forEach((q,i)=>i?p.lineTo(q.x,q.y):p.moveTo(q.x,q.y));p.closePath();L.path=p;
   }
-  {const F=LV[FLV];SNOW=new Path2D();fujiSnowPts().forEach((q,i)=>i?SNOW.lineTo(q[0]-F.cx,q[1]-F.cy):SNOW.moveTo(q[0]-F.cx,q[1]-F.cy));SNOW.closePath()}
+  {const F=LV[FLV];SNOW=new Path2D();fujiSnowPts().forEach((q,i)=>{i?SNOW.lineTo(q[0]-F.cx,q[1]-F.cy):SNOW.moveTo(q[0]-F.cx,q[1]-F.cy)});SNOW.closePath()}
   JPATH=Object.fromEntries(JLIST.map(L=>{const p=new Path2D();JP[L.k].forEach(([a,b],i)=>i?p.lineTo(a,b):p.moveTo(a,b));p.closePath();return [L.k,p]}));
   cv=$('mg');ctx=cv.getContext('2d');nctx=$('mnext')?$('mnext').getContext('2d'):null;
   new ResizeObserver(fit).observe($('mstage'));
@@ -241,6 +252,17 @@ function placeGrow(b){
   }
   Body.setPosition(b,{x:bx,y:by});fitIn();
 }
+// 작게 태어나 서서히 커짐: 이웃을 조금씩 밀어내므로 순간이동·겹침이 없음
+const GROW=0.14,GS0=0.5;
+function startGrow(b){M.Body.scale(b,GS0,GS0);b.plugin.gs=GS0}
+function growStep(){
+  const Body=M.Body;
+  for(const b of items){const g=b.plugin.gs;if(g===undefined||g>=1)continue;
+    const ns=Math.min(1,g+DT/1000/GROW*(1-GS0));
+    Body.scale(b,ns/g,ns/g);b.plugin.gs=ns;
+    const bd=b.bounds,dx=Math.max(0,2-bd.min.x)-Math.max(0,bd.max.x-W+2),dy=-Math.max(0,bd.max.y-H+2);if(dx||dy)Body.translate(b,{x:dx,y:dy});
+  }
+}
 function makeIsland(lv,x,y){
   const b=M.Bodies.fromVertices(x,y,[LV[lv].v.map(p=>({x:p.x,y:p.y}))],Object.assign({},BOPT),false,.01,4);
   M.Body.setPosition(b,{x,y});b.plugin.lv=lv;b.plugin.age=0;b.plugin.dead=false;
@@ -256,7 +278,48 @@ function makeJapan(x,y){
   const body=Body.create(Object.assign({parts},BOPT));
   body.plugin.com={x:body.position.x,y:body.position.y};Body.setPosition(body,{x,y});
   body.plugin.lv=JLV;body.plugin.age=.6;body.plugin.dead=false;
-  M.Composite.add(world,body);items.push(body);placeFree(body);return body;
+  M.Composite.add(world,body);items.push(body);return body;
+}
+// ── 관통 감지 → 그때만 순간이동 ──
+// 감지: ① 바닥·벽 밖으로 나감 ② 다른 섬과 깊이 겹친 채 유지(3프레임) ③ 한 프레임에 다른 섬 안쪽을 가로질러 지나감
+// 복구: 문제가 된 조각(더 어린 쪽)만 마지막으로 정상이던 자리에서 위쪽의 빈 자리로 옮기고 속도를 0으로
+const thick=b=>Math.min(b.bounds.max.x-b.bounds.min.x,b.bounds.max.y-b.bounds.min.y);
+const partsOf=b=>b.parts.length>1?b.parts.slice(1):[b];
+const insideAny=(o,pt)=>partsOf(o).some(p=>M.Vertices.contains(p.vertices,pt));
+function detect(a){
+  const {Bounds,Collision}=M,bd=a.bounds,pos=a.position,pv=a.plugin.prev,ta=thick(a),mine=partsOf(a);
+  if(bd.max.y>H+6||bd.min.x<-6||bd.max.x>W+6)return{c:a,now:true};
+  const moved=pv?Math.hypot(pos.x-pv.x,pos.y-pv.y):0;
+  for(const o of items){
+    if(o===a||o.plugin.dead||o.plugin.gs<1)continue;
+    const c=o.plugin.age<a.plugin.age?o:a;
+    if(Bounds.overlaps(o.bounds,bd)){
+      const lim=Math.max(4,.3*Math.min(ta,thick(o))),theirs=partsOf(o);
+      for(const pa of mine){if(!Bounds.overlaps(pa.bounds,o.bounds))continue;
+        for(const pb of theirs){if(!Bounds.overlaps(pa.bounds,pb.bounds))continue;
+          const k=Collision.collides(pa,pb);if(k&&k.depth>lim)return{c,now:false}}}
+    }
+    if(moved>ta*.5){const n=Math.ceil(moved/3);
+      for(let i=1;i<n;i++){const t=i/n;if(insideAny(o,{x:pv.x+(pos.x-pv.x)*t,y:pv.y+(pos.y-pv.y)*t}))return{c:a,now:true}}}
+  }
+  return null;
+}
+function rescue(b){
+  const Body=M.Body,s=b.plugin.safe;
+  if(s)Body.setPosition(b,{x:s.x,y:s.y});
+  placeFree(b);
+  Body.setVelocity(b,{x:0,y:0});Body.setAngularVelocity(b,0);
+  b.plugin.pen=0;b.plugin.safe={x:b.position.x,y:b.position.y};
+}
+function checkPen(){
+  const hit=new Set();
+  for(const b of items){if(b.plugin.dead||b.plugin.gs<1)continue;
+    const r=detect(b);if(r){hit.add(r.c);if(r.now)r.c.plugin.pen=9}}
+  for(const b of items){if(b.plugin.dead)continue;
+    if(hit.has(b)){b.plugin.pen=(b.plugin.pen||0)+1;if(b.plugin.pen>=3)rescue(b)}
+    else{b.plugin.pen=0;b.plugin.safe={x:b.position.x,y:b.position.y}}
+    b.plugin.prev={x:b.position.x,y:b.position.y};
+  }
 }
 const holdY=lv=>-LV[lv].minY+6;
 const clampX=(lv,x)=>Math.max(-LV[lv].minX+2,Math.min(W-LV[lv].maxX-2,x));
@@ -270,16 +333,9 @@ function hud(){$('mscore').textContent=score;$('mbest').textContent=best;
   nctx.save();nctx.translate(60-(L.minX+L.maxX)/2*s,60-(L.minY+L.maxY)/2*s);nctx.scale(s,s);shape(nctx,L.path,L.c,1/s);nctx.restore()}
 function shape(c,path,col,px){c.fillStyle=col;c.fill(path);c.lineJoin='round';c.lineWidth=2.2*px;c.strokeStyle=shade(col,.6);c.stroke(path)}
 function drawIsland(lv,x,y,ang,seed){
-  const L=LV[lv];ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  const L=LV[lv],gs=seed&&seed.plugin&&seed.plugin.gs!==undefined?seed.plugin.gs:1;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(gs,gs);
   ctx.save();ctx.translate(2,3);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill(L.path);ctx.restore();
-  if(lv===BLV){
-    const g=ctx.createLinearGradient(0,L.minY,0,L.maxY);g.addColorStop(0,'#4fa6e6');g.addColorStop(1,'#1f5fa0');
-    ctx.fillStyle=g;ctx.fill(L.path);
-    ctx.save();ctx.clip(L.path);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=2;ctx.lineCap='round';
-    for(let y=L.minY+30;y<L.maxY;y+=34){for(let x=L.minX+12+((y/34|0)%2)*20;x<L.maxX;x+=48){ctx.beginPath();ctx.arc(x,y,9,Math.PI*1.15,Math.PI*1.85);ctx.stroke()}}
-    ctx.restore();
-    ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#bfe4ff';ctx.stroke(L.path);ctx.lineWidth=1.2;ctx.strokeStyle='#174a80';ctx.stroke(L.path);
-  }else if(lv===FLV){
+  if(lv===FLV){
     const g=ctx.createLinearGradient(0,L.minY,0,L.maxY);g.addColorStop(0,'#6f8fd6');g.addColorStop(1,'#33467f');
     ctx.fillStyle=g;ctx.fill(L.path);
     ctx.save();ctx.clip(L.path);ctx.fillStyle='rgba(20,30,70,.28)';ctx.beginPath();ctx.moveTo(0,L.minY);ctx.lineTo(L.maxX+4,L.maxY+4);ctx.lineTo(L.maxX+4,L.minY);ctx.closePath();ctx.fill();ctx.restore();
@@ -350,7 +406,8 @@ function fujiFace(L,bo){
 }
 function drawJapan(b){
   const com=b.plugin.com;
-  ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);ctx.translate(-com.x,-com.y);ctx.scale(JK,JK);
+  const gs=b.plugin.gs!==undefined?b.plugin.gs:1;
+  ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);ctx.scale(gs,gs);ctx.translate(-com.x,-com.y);ctx.scale(JK,JK);
   for(const L of JLIST){const P=JPATH[L.k];
     ctx.save();ctx.translate(2/JK,3/JK);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill(P);ctx.restore();
     shape(ctx,P,JAPAN_C,1/JK)}
@@ -363,6 +420,7 @@ function reset(){
 }
 function step(){
   const {Engine,Body,Composite}=M;
+  growStep();
   for(let i=0;i<SUB;i++)Engine.update(engine,DT/SUB);
   if(!canDrop){dropT+=DT;if(dropT>=600)canDrop=true}
   clock+=DT/1000;
@@ -374,19 +432,20 @@ function step(){
       const ma=a.mass,mb=b.mass,x=(a.position.x*ma+b.position.x*mb)/(ma+mb),y=(a.position.y*ma+b.position.y*mb)/(ma+mb);
       Composite.remove(world,a);Composite.remove(world,b);
       const n=a.plugin.lv+1;score+=PTS[n];
-      if(n===JLV){makeJapan(x,y);flagT=0}
+      if(n===JLV){const jb=makeJapan(x,y);startGrow(jb);placeGrow(jb);Body.setVelocity(jb,{x:0,y:0});flagT=0}
       else{const nb=makeIsland(n,clampX(n,x),Math.min(H-LV[n].maxY-2,Math.max(-LV[n].minY,y)));
-        nb.plugin.age=.6;if(n>=HLV)placeFree(nb);else placeGrow(nb);Body.setVelocity(nb,{x:0,y:0});Body.setAngularVelocity(nb,0);}
+        nb.plugin.age=.6;startGrow(nb);placeGrow(nb);Body.setVelocity(nb,{x:0,y:0});Body.setAngularVelocity(nb,0);}
     }
     merges=[];items=items.filter(b=>!b.plugin.dead);
     for(const f of items)if(f.plugin.lv===FLV&&f.plugin.age>.3)setFace(f,joy?'joy':'oh',joy?1.8:1.1);
     if(score>best){best=score;try{localStorage.setItem('jpmerge-best',best)}catch(e){}}
     hud();
   }
+  checkPen();
   let danger=false;
   for(const b of items)if(b.plugin.age>1.5&&b.bounds.min.y<LINE&&b.speed<1.2)danger=true;
   dangerT=danger?dangerT+DT/1000:0;
-  if(dangerT>2&&!over){over=true;$('mendsc').innerHTML=RING+'<span><b>'+score+'</b><small>점</small></span>';$('mendmsg').textContent=score>0&&score===best?'최고 기록':'';$('mend').classList.add('on')}
+  if(dangerT>2&&!over){over=true;$('mendsc').innerHTML=RING+'<span><b>'+score+'</b><small>점</small></span>';$('mendmsg').textContent=score>0&&score===best?'최고 기록':'';$('mend').classList.add('on');window.RANK&&RANK.onOver(score)}
 }
 function render(now){
   ctx.setTransform(scale*dpr,0,0,scale*dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -434,6 +493,50 @@ $('magain').onclick=$('mreset').onclick=()=>{if(ready)reset()};
 })();
 
 window.MERGE.start();
+</script>
+<script>
+window.RANK=(function(){
+const $=id=>document.getElementById(id);
+let db=null,uid=null,rows=[],local=[],pend=0;
+try{local=JSON.parse(localStorage.getItem('jpmerge-rank')||'[]')}catch(e){}
+try{$('rkname').value=localStorage.getItem('jpmerge-name')||''}catch(e){}
+function render(){
+  const ul=$('rklist');ul.textContent='';
+  $('rkmode').textContent=db?'모두의 랭킹':'이 기기의 랭킹';
+  const d=(db?rows:local).slice().sort((a,b)=>b.score-a.score).slice(0,10);
+  if(!d.length){const li=document.createElement('li');li.className='empty';li.textContent='아직 기록이 없어요';ul.appendChild(li);return}
+  d.forEach((r,i)=>{const li=document.createElement('li');if(db&&r.id===uid)li.className='me';
+    const n=document.createElement('i');n.textContent=['🥇','🥈','🥉'][i]||String(i+1);
+    const nm=document.createElement('span');nm.textContent=r.name;
+    const sc=document.createElement('b');sc.textContent=r.score;
+    li.append(n,nm,sc);ul.appendChild(li)});
+}
+function open(score){pend=score||0;$('rkform').style.display=pend>0?'flex':'none';$('rksave').disabled=false;$('rktitle').textContent=pend>0?'랭킹 등록 · '+pend+'점':'랭킹';render();$('rk').classList.add('on')}
+async function save(){
+  const name=($('rkname').value.trim()||'익명').slice(0,8),score=pend;
+  if(!(score>0))return;
+  try{localStorage.setItem('jpmerge-name',name)}catch(e){}
+  $('rksave').disabled=true;pend=0;
+  local.push({name,score});local.sort((a,b)=>b.score-a.score);local=local.slice(0,10);
+  try{localStorage.setItem('jpmerge-rank',JSON.stringify(local))}catch(e){}
+  if(db){try{const mine=rows.find(r=>r.id===uid);if(!mine||mine.score<score)await db.collection('ranks').doc(uid).set({name,score,ts:Date.now()})}catch(e){}}
+  $('rkform').style.display='none';render();
+}
+$('rksave').onclick=save;
+$('rkclose').onclick=()=>$('rk').classList.remove('on');
+$('mrank').onclick=()=>open(0);
+(async()=>{try{
+  if(!window.claude||!claude.use)return;
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!d||!u)return;
+  const id=await u.id();if(!id)return;
+  uid=id;db=d;
+  d.collection('ranks').orderBy('score','desc').limit(10).onSnapshot(
+    s=>{rows=s.docs.map(x=>{const v=x.data()||{};return{id:x.id,name:String(v.name||'익명').slice(0,8),score:+v.score||0}});render()},
+    ()=>{db=null;render()});
+}catch(e){}})();
+return{open,onOver:sc=>{if(sc>0)open(sc)}};
+})();
 </script>
 </body>
 </html>
