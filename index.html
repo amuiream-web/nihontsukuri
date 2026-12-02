@@ -241,17 +241,6 @@ function placeGrow(b){
   }
   Body.setPosition(b,{x:bx,y:by});fitIn();
 }
-// 작게 태어나 서서히 커짐: 이웃을 조금씩 밀어내므로 순간이동·겹침이 없음
-const GROW=0.14,GS0=0.5;
-function startGrow(b){M.Body.scale(b,GS0,GS0);b.plugin.gs=GS0}
-function growStep(){
-  const Body=M.Body;
-  for(const b of items){const g=b.plugin.gs;if(g===undefined||g>=1)continue;
-    const ns=Math.min(1,g+DT/1000/GROW*(1-GS0));
-    Body.scale(b,ns/g,ns/g);b.plugin.gs=ns;
-    const bd=b.bounds,dx=Math.max(0,2-bd.min.x)-Math.max(0,bd.max.x-W+2),dy=-Math.max(0,bd.max.y-H+2);if(dx||dy)Body.translate(b,{x:dx,y:dy});
-  }
-}
 function makeIsland(lv,x,y){
   const b=M.Bodies.fromVertices(x,y,[LV[lv].v.map(p=>({x:p.x,y:p.y}))],Object.assign({},BOPT),false,.01,4);
   M.Body.setPosition(b,{x,y});b.plugin.lv=lv;b.plugin.age=0;b.plugin.dead=false;
@@ -267,7 +256,7 @@ function makeJapan(x,y){
   const body=Body.create(Object.assign({parts},BOPT));
   body.plugin.com={x:body.position.x,y:body.position.y};Body.setPosition(body,{x,y});
   body.plugin.lv=JLV;body.plugin.age=.6;body.plugin.dead=false;
-  M.Composite.add(world,body);items.push(body);return body;
+  M.Composite.add(world,body);items.push(body);placeFree(body);return body;
 }
 const holdY=lv=>-LV[lv].minY+6;
 const clampX=(lv,x)=>Math.max(-LV[lv].minX+2,Math.min(W-LV[lv].maxX-2,x));
@@ -281,7 +270,7 @@ function hud(){$('mscore').textContent=score;$('mbest').textContent=best;
   nctx.save();nctx.translate(60-(L.minX+L.maxX)/2*s,60-(L.minY+L.maxY)/2*s);nctx.scale(s,s);shape(nctx,L.path,L.c,1/s);nctx.restore()}
 function shape(c,path,col,px){c.fillStyle=col;c.fill(path);c.lineJoin='round';c.lineWidth=2.2*px;c.strokeStyle=shade(col,.6);c.stroke(path)}
 function drawIsland(lv,x,y,ang,seed){
-  const L=LV[lv],gs=seed&&seed.plugin&&seed.plugin.gs!==undefined?seed.plugin.gs:1;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.scale(gs,gs);
+  const L=LV[lv];ctx.save();ctx.translate(x,y);ctx.rotate(ang);
   ctx.save();ctx.translate(2,3);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill(L.path);ctx.restore();
   if(lv===BLV){
     const g=ctx.createLinearGradient(0,L.minY,0,L.maxY);g.addColorStop(0,'#4fa6e6');g.addColorStop(1,'#1f5fa0');
@@ -361,8 +350,7 @@ function fujiFace(L,bo){
 }
 function drawJapan(b){
   const com=b.plugin.com;
-  const gs=b.plugin.gs!==undefined?b.plugin.gs:1;
-  ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);ctx.scale(gs,gs);ctx.translate(-com.x,-com.y);ctx.scale(JK,JK);
+  ctx.save();ctx.translate(b.position.x,b.position.y);ctx.rotate(b.angle);ctx.translate(-com.x,-com.y);ctx.scale(JK,JK);
   for(const L of JLIST){const P=JPATH[L.k];
     ctx.save();ctx.translate(2/JK,3/JK);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill(P);ctx.restore();
     shape(ctx,P,JAPAN_C,1/JK)}
@@ -375,7 +363,6 @@ function reset(){
 }
 function step(){
   const {Engine,Body,Composite}=M;
-  growStep();
   for(let i=0;i<SUB;i++)Engine.update(engine,DT/SUB);
   if(!canDrop){dropT+=DT;if(dropT>=600)canDrop=true}
   clock+=DT/1000;
@@ -387,9 +374,9 @@ function step(){
       const ma=a.mass,mb=b.mass,x=(a.position.x*ma+b.position.x*mb)/(ma+mb),y=(a.position.y*ma+b.position.y*mb)/(ma+mb);
       Composite.remove(world,a);Composite.remove(world,b);
       const n=a.plugin.lv+1;score+=PTS[n];
-      if(n===JLV){const jb=makeJapan(x,y);startGrow(jb);placeGrow(jb);if(overlapCost(jb)>3)placeFree(jb);Body.setVelocity(jb,{x:0,y:0});flagT=0}
+      if(n===JLV){makeJapan(x,y);flagT=0}
       else{const nb=makeIsland(n,clampX(n,x),Math.min(H-LV[n].maxY-2,Math.max(-LV[n].minY,y)));
-        nb.plugin.age=.6;startGrow(nb);placeGrow(nb);if(n>=HLV&&overlapCost(nb)>3)placeFree(nb);Body.setVelocity(nb,{x:0,y:0});Body.setAngularVelocity(nb,0);}
+        nb.plugin.age=.6;if(n>=HLV)placeFree(nb);else placeGrow(nb);Body.setVelocity(nb,{x:0,y:0});Body.setAngularVelocity(nb,0);}
     }
     merges=[];items=items.filter(b=>!b.plugin.dead);
     for(const f of items)if(f.plugin.lv===FLV&&f.plugin.age>.3)setFace(f,joy?'joy':'oh',joy?1.8:1.1);
